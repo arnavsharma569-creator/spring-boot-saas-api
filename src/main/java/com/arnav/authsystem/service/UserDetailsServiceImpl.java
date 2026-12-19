@@ -55,13 +55,23 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return userRepository.findByUsername(dto.getUsername()).orElse(null);
     }
 
+    private UserInfo createCustomer(String userId, String username, String password, Set<UserRole> roles) {
+        UserInfo user = new UserInfo();
+        user.setUserId(userId);
+        user.setUsername(username);
+        user.setPassword(password);
+        user.setRoles(roles);
+        user.setProviderStatus(com.arnav.authsystem.entities.ProviderStatus.NOT_APPLICABLE);
+        return user;
+    }
+
     public Boolean signupUser(UserInfoDto dto) {
     if (Objects.nonNull(checkIfUserAlreadyExist(dto))) {
         return false;
     }
     
     // fetch the default role
-    UserRole userRole = roleRepository.findByName("ROLE_USER")
+    UserRole userRole = roleRepository.findByName("ROLE_CUSTOMER")
             .orElseThrow(() -> new RuntimeException("Default role not found"));
     log.info("Found role: {}", userRole.getName()); // ADD THIS
 
@@ -70,7 +80,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     roles.add(userRole);
     log.info("Roles set size: {}", roles.size()); // ADD THIS
     dto.setPassword(passwordEncoder.encode(dto.getPassword()));
-    UserInfo savedUser= userRepository.save(new UserInfo(userId, dto.getUsername(), dto.getPassword(), roles));
+    UserInfo savedUser= userRepository.save(createCustomer(userId, dto.getUsername(), dto.getPassword(), roles));
     log.info("Saved user roles: {}", savedUser.getRoles().size());
 
     return true;
