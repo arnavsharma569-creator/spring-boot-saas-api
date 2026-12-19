@@ -21,7 +21,6 @@ function getToken() {
 // log out: wipe the tokens and send user home
 function logout() {
   localStorage.removeItem('accessToken');
-  localStorage.removeItem('refreshToken');
   window.location.href = 'index.html';
 }
 
@@ -45,15 +44,14 @@ async function loginUser(username, password) {
 
   if (res.ok) {
     const data = await res.json();
-    // save the tokens so protected pages can use them
+    // Save the short-lived access JWT for protected API requests.
     localStorage.setItem('accessToken', data.accessToken);
-    localStorage.setItem('refreshToken', data.token);
   }
   return res;
 }
 
 // ---- helper to call a PROTECTED endpoint with the token attached ----
-// use this later on the dashboard: fetchProtected('/api/shorten', {...})
+// Use fetchProtected() for authenticated Slotwise API requests.
 async function fetchProtected(path, options = {}) {
   const token = getToken();
   return fetch(`${API_BASE}${path}`, {
