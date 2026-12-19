@@ -12,12 +12,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.arnav.authsystem.entities.RefreshToken;
 import com.arnav.authsystem.request.AuthRequestDTO;
-import com.arnav.authsystem.request.RefreshTokenRequestDTO;
 import com.arnav.authsystem.response.JwtResponseDTO;
 import com.arnav.authsystem.service.JwtService;
-import com.arnav.authsystem.service.RefreshTokenService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,51 +24,23 @@ import lombok.RequiredArgsConstructor;
 public class TokenController {
 
     private final AuthenticationManager authenticationManager;
-    private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
     private static final Logger log = LoggerFactory.getLogger(TokenController.class);
 
-   @PostMapping("/login")
-public ResponseEntity<?> authenticateAndGetToken(@RequestBody AuthRequestDTO authRequestDTO) {
-    try {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        authRequestDTO.getUsername(),
-                        authRequestDTO.getPassword()
-                )
-        );
-        if (authentication.isAuthenticated()) {
-            RefreshToken refreshToken = refreshTokenService.createRefreshToken(authRequestDTO.getUsername());
-            return ResponseEntity.ok(
-                    JwtResponseDTO.builder()
-                            .accessToken(jwtService.generateToken(authRequestDTO.getUsername()))
-                            .token(refreshToken.getToken())
-                            .build()
-            );
+    @PostMapping("/login")
+    public ResponseEntity<?> authenticateAndGetToken(@RequestBody AuthRequestDTO request) {
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+
+            if (authentication.isAuthenticated()) {
+                String accessToken = jwtService.generateToken(request.getUsername());
+                return ResponseEntity.ok(JwtResponseDTO.builder().accessToken(accessToken).build());
+            }
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
+        } catch (Exception ex) {
+            log.warn("Login failed for supplied credentials");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
         }
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
-    } catch (Exception e) {
-        log.error("Login failed: {}", e.getMessage()); // ADD LOGGER TO THIS CLASS
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Login error: " + e.getMessage());
-    }
-}
-    @PostMapping("/refreshToken")
-    public JwtResponseDTO refreshToken(@RequestBody RefreshTokenRequestDTO request) {
-
-        return refreshTokenService.findByToken(request.getToken())
-                .map(refreshTokenService::verifyExpiration)
-                .map(RefreshToken::getUserInfo)
-                .map(userInfo -> {
-
-                    String accessToken =
-                            jwtService.generateToken(userInfo.getUsername());
-
-                    return JwtResponseDTO.builder()
-                            .accessToken(accessToken)
-                            .token(request.getToken())
-                            .build();
-
-                }).orElseThrow(() ->
-                        new RuntimeException("Refresh token not found"));
     }
 }

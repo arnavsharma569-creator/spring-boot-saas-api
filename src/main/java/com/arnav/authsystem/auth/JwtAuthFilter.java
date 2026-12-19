@@ -55,8 +55,6 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     @Override
 protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = request.getServletPath();
-    return path.equals("/auth/v1/login") 
-        || path.equals("/auth/v1/signup") 
-        || path.equals("/auth/v1/refreshToken");
+    return path.equals("/auth/v1/login") || path.equals("/auth/v1/signup");
 }
 }

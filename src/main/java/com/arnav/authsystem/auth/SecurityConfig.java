@@ -44,15 +44,12 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/", "/index.html", "/login.html", "/signup.html", "/dashboard.html", "/upgrade.html", // your
-                                                                                                                       // HTML
-                                                                                                                       // pages
+                                "/", "/index.html", "/login.html", "/signup.html",
                                 "/css/**", "/js/**", // styles + scripts
-                                "/auth/v1/login", "/auth/v1/refreshToken", "/auth/v1/signup")
+                                "/auth/v1/login", "/auth/v1/signup")
                         .permitAll()
 
                         .requestMatchers("/api/**").authenticated() // create + list = protected
-                        .requestMatchers(HttpMethod.GET, "/r/**").permitAll() // redirect = public
                         .anyRequest().authenticated())
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
