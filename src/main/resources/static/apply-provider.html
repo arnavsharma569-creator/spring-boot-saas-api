@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Become a Provider — Slotwise</title><link rel="stylesheet" href="css/styles.css"></head>
+<body><div id="navbar"></div><main class="auth-wrapper"><section class="auth-card"><p class="eyebrow">GROW WITH SLOTWISE</p><h1>Become a provider</h1><p>Tell us about your business or service. An administrator will review your application.</p>
+<form id="providerApplicationForm"><label for="businessName">Business or provider name</label><input id="businessName" name="businessName" maxlength="120" required><label for="description">What services do you offer?</label><textarea id="description" name="description" maxlength="1000" rows="5"></textarea><button class="btn-primary" type="submit">Submit application</button><p id="applicationMessage" class="form-message" role="status"></p></form>
+</section></main><script src="js/auth.js"></script><script src="js/nav.js"></script><script>
+document.getElementById('providerApplicationForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const message = document.getElementById('applicationMessage');
+  if (!isLoggedIn()) { window.location.href = 'login.html'; return; }
+  const businessName = document.getElementById('businessName').value.trim();
+  const description = document.getElementById('description').value.trim();
+  try {
+    const response = await fetchProtected('/api/providers/application', { method: 'POST', body: JSON.stringify({ businessName, description }) });
+    if (!response.ok) throw new Error(await readApiError(response));
+    message.textContent = 'Your application has been submitted and is pending admin review.';
+    message.className = 'form-message success';
+    event.target.querySelector('button').disabled = true;
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = 'form-message error';
+  }
+});
+</script></body></html>

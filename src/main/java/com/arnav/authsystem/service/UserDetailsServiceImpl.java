@@ -4,8 +4,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -24,8 +22,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RoleRepository roleRepository;
-    private static final Logger log =
-            LoggerFactory.getLogger(UserDetailsServiceImpl.class);
 
     public UserDetailsServiceImpl(UserRepository userRepository,
                                   PasswordEncoder passwordEncoder, 
@@ -40,13 +36,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String username)
             throws UsernameNotFoundException {
 
-        log.debug("Entering loadUserByUsername");
-
         UserInfo user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new UsernameNotFoundException("User not found"));
-
-        log.info("User authenticated successfully");
 
         return new CustomUserDetails(user);
     }
@@ -66,25 +58,28 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     public Boolean signupUser(UserInfoDto dto) {
-    if (Objects.nonNull(checkIfUserAlreadyExist(dto))) {
-        return false;
-    }
+        UserInfo existingUser = checkIfUserAlreadyExist(dto);
     
-    // fetch the default role
-    UserRole userRole = roleRepository.findByName("ROLE_CUSTOMER")
+        if (existingUser != null) {
+            return false;
+        }
+    
+        UserRole userRole = roleRepository.findByName("ROLE_CUSTOMER")
             .orElseThrow(() -> new RuntimeException("Default role not found"));
-    log.info("Found role: {}", userRole.getName()); // ADD THIS
-
-    String userId = UUID.randomUUID().toString();
-    Set<UserRole> roles = new HashSet<>();
-    roles.add(userRole);
-    log.info("Roles set size: {}", roles.size()); // ADD THIS
-    dto.setPassword(passwordEncoder.encode(dto.getPassword()));
-    UserInfo savedUser= userRepository.save(createCustomer(userId, dto.getUsername(), dto.getPassword(), roles));
-    log.info("Saved user roles: {}", savedUser.getRoles().size());
-
-    return true;
-}
+    
+        String userId = UUID.randomUUID().toString();
+    
+        Set<UserRole> roles = new HashSet<>();
+        roles.add(userRole);
+    
+        dto.setPassword(passwordEncoder.encode(dto.getPassword()));
+    
+        UserInfo savedUser = userRepository.save(
+            createCustomer(userId, dto.getUsername(), dto.getPassword(), roles)
+        );
+    
+        return true;
+    }
 
      
 }
