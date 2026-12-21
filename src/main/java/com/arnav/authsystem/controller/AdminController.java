@@ -22,7 +22,7 @@ public class AdminController {
     public List<Map<String, Object>> pendingApplications() {
         return backend.pendingProviders().stream().map(u -> Map.<String, Object>of(
                 "userId", u.getUserId(), "username", u.getUsername(),
-                "email", u.getEmail(), "providerStatus", u.getProviderStatus().name())).toList();
+                "email", u.getEmail() == null ? "" : u.getEmail(), "providerStatus", u.getProviderStatus().name())).toList();
     }
 
     @PutMapping("/provider-applications/{userId}/approve")

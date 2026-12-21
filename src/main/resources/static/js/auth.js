@@ -1,64 +1,59 @@
-// ============================================================
-//  auth.js — shared auth helpers used by every page.
-//  Include with <script src="js/auth.js"></script> BEFORE nav.js
-// ============================================================
-
-// Base URL of your Spring Boot backend. Change to your deployed URL later.
 const API_BASE = '';
 
-// ---- token helpers (the JWT lives in the browser's localStorage) ----
-
-// is the user logged in?  -> true if we have a stored access token
-function isLoggedIn() {
-  return localStorage.getItem('accessToken') !== null;
-}
-
-// get the saved JWT (used to call protected endpoints later)
-function getToken() {
-  return localStorage.getItem('accessToken');
-}
-
-// log out: wipe the tokens and send user home
+function getToken() { return localStorage.getItem('accessToken'); }
+function isLoggedIn() { return Boolean(getToken()); }
 function logout() {
   localStorage.removeItem('accessToken');
+  localStorage.removeItem('slotwiseUser');
   window.location.href = 'index.html';
 }
 
-// ---- SIGNUP: POST /auth/v1/signup ----
 async function signupUser(username, password) {
-  const res = await fetch(`${API_BASE}/auth/v1/signup`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },   // tells Spring it's JSON -> maps to your DTO
-    body: JSON.stringify({ username, password })       // field names must match your DTO fields
-  });
-  return res;   // caller checks res.ok
-}
-
-// ---- LOGIN: POST /auth/v1/login -> returns + stores the JWT ----
-async function loginUser(username, password) {
-  const res = await fetch(`${API_BASE}/auth/v1/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+  return fetch(`${API_BASE}/auth/v1/signup`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username, password })
   });
-
-  if (res.ok) {
-    const data = await res.json();
-    // Save the short-lived access JWT for protected API requests.
-    localStorage.setItem('accessToken', data.accessToken);
-  }
-  return res;
 }
 
-// ---- helper to call a PROTECTED endpoint with the token attached ----
-// Use fetchProtected() for authenticated Slotwise API requests.
+async function loginUser(username, password) {
+  const response = await fetch(`${API_BASE}/auth/v1/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  if (response.ok) {
+    const data = await response.json();
+    localStorage.setItem('accessToken', data.accessToken);
+  }
+  return response;
+}
+
 async function fetchProtected(path, options = {}) {
   const token = getToken();
-  return fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      ...(options.headers || {}),
-      'Authorization': `Bearer ${token}`   // <-- this is how Cycle 2 works from the frontend
-    }
-  });
+  if (!token) throw new Error('Please log in first.');
+  const headers = new Headers(options.headers || {});
+  headers.set('Authorization', `Bearer ${token}`);
+  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  const response = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  if (response.status === 401) {
+    logout();
+    throw new Error('Your session has expired. Please log in again.');
+  }
+  return response;
+}
+
+async function getCurrentUser() {
+  const response = await fetchProtected('/api/me');
+  if (!response.ok) throw new Error(await readApiError(response));
+  const user = await response.json();
+  localStorage.setItem('slotwiseUser', JSON.stringify(user));
+  return user;
+}
+
+async function readApiError(response) {
+  try {
+    const body = await response.json();
+    return body.error || `Request failed (${response.status})`;
+  } catch (_) {
+    return `Request failed (${response.status})`;
+  }
 }

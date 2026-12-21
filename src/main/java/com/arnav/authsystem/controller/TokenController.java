@@ -1,8 +1,5 @@
 package com.arnav.authsystem.controller;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,25 +19,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @RequestMapping("/auth/v1")
 public class TokenController {
-
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
-    private static final Logger log = LoggerFactory.getLogger(TokenController.class);
 
     @PostMapping("/login")
-    public ResponseEntity<?> authenticateAndGetToken(@RequestBody AuthRequestDTO request) {
-        try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
-
-            if (authentication.isAuthenticated()) {
-                String accessToken = jwtService.generateToken(request.getUsername());
-                return ResponseEntity.ok(JwtResponseDTO.builder().accessToken(accessToken).build());
-            }
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid credentials");
-        } catch (Exception ex) {
-            log.warn("Login failed for supplied credentials");
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Invalid username or password");
-        }
+    public ResponseEntity<JwtResponseDTO> authenticateAndGetToken(@RequestBody AuthRequestDTO request) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
+        String accessToken = jwtService.generateToken(authentication.getName());
+        return ResponseEntity.ok(JwtResponseDTO.builder().accessToken(accessToken).build());
     }
 }
