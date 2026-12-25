@@ -1,30 +1,38 @@
 async function buildNavbar() {
-  const navbar = document.getElementById('navbar');
-  if (!navbar) return;
+  const root = document.getElementById('navbar');
+  if (!root) return;
   let user = null;
   if (isLoggedIn()) {
     try { user = await getCurrentUser(); }
     catch (_) { localStorage.removeItem('accessToken'); localStorage.removeItem('slotwiseUser'); }
   }
-
-  let roleLinks = '';
-  if (user?.roles?.includes('ROLE_ADMIN')) {
-    roleLinks = '<li><a href="provider-applications.html">Provider Applications</a></li>';
-  } else if (user?.roles?.includes('ROLE_PROVIDER') && user.providerStatus === 'APPROVED') {
-    roleLinks = '<li><a href="my-services.html">My Services</a></li>' +
-      '<li><a href="availability.html">Availability</a></li>' +
-      '<li><a href="provider-bookings.html">Bookings</a></li>';
-  } else if (user?.roles?.includes('ROLE_CUSTOMER')) {
-    roleLinks = '<li><a href="apply-provider.html">Become a Provider</a></li>' +
-      '<li><a href="my-bookings.html">My Bookings</a></li>';
+  const links = [
+    ['Home', 'index.html']
+  ];
+  if (user) {
+    links.push(['Browse services', 'services.html'], ['Dashboard', 'dashboard.html']);
+    if (user.roles.includes('ROLE_ADMIN')) {
+      links.push(['Applications', 'provider-applications.html']);
+    } else if (user.roles.includes('ROLE_PROVIDER') && user.providerStatus === 'APPROVED') {
+      links.push(['My services', 'my-services.html'], ['Availability', 'availability.html'], ['Bookings', 'provider-bookings.html']);
+    } else if (user.roles.includes('ROLE_CUSTOMER')) {
+      links.push(['My bookings', 'my-bookings.html']);
+      if (user.providerStatus !== 'PENDING' && user.providerStatus !== 'APPROVED') {
+        links.push(['Become a provider', 'apply-provider.html']);
+      }
+    }
+  } else {
+    links.push(['Log in', 'login.html'], ['Sign up', 'signup.html']);
   }
-
-  const accountLinks = user
-    ? `<li><a href="dashboard.html">Dashboard</a></li>${roleLinks}<li><a href="#" id="logoutLink">Logout</a></li>`
-    : '<li><a href="login.html">Log in</a></li><li><a href="signup.html" class="nav-btn">Sign up</a></li>';
-  navbar.innerHTML = `<nav><a href="index.html" class="nav-logo">Slotwise</a><ul><li><a href="index.html">Home</a></li><li><a href="services.html">Browse Services</a></li>${accountLinks}</ul></nav>`;
-  document.getElementById('logoutLink')?.addEventListener('click', event => {
-    event.preventDefault(); logout();
+  root.innerHTML = `<nav class="site-nav"><a class="nav-logo" href="index.html">slotwise<span>.</span></a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <div class="nav-links">${links.map(([label, href]) => `<a href="${href}">${label}</a>`).join('')}
+    ${user ? '<button class="nav-logout" id="logoutLink" type="button">Log out</button>' : ''}</div></nav>`;
+  root.querySelector('.nav-toggle')?.addEventListener('click', e => {
+    const nav = root.querySelector('.nav-links');
+    nav.classList.toggle('is-open');
+    e.currentTarget.setAttribute('aria-expanded', String(nav.classList.contains('is-open')));
   });
+  root.querySelector('#logoutLink')?.addEventListener('click', logout);
 }
 document.addEventListener('DOMContentLoaded', buildNavbar);
