@@ -173,23 +173,14 @@ public class SlotwiseDemoSeeder {
                 }
             }
 
-            if (availability.findByProvider_UserId(
-                    provider.getUserId()).isEmpty()) {
-
-                for (DayOfWeek day : List.of(
-                        DayOfWeek.MONDAY,
-                        DayOfWeek.TUESDAY,
-                        DayOfWeek.WEDNESDAY,
-                        DayOfWeek.THURSDAY,
-                        DayOfWeek.FRIDAY)) {
-
+            // Demo providers work every day, so weekends also have times to show.
+            for (DayOfWeek day : DayOfWeek.values()) {
+                if (availability.findByProvider_UserIdAndDayOfWeek(provider.getUserId(), day).isEmpty()) {
                     Availability window = new Availability();
-
                     window.setProvider(provider);
                     window.setDayOfWeek(day);
                     window.setStartTime(LocalTime.of(9, 0));
                     window.setEndTime(LocalTime.of(17, 0));
-
                     availability.save(window);
                 }
             }
@@ -199,10 +190,6 @@ public class SlotwiseDemoSeeder {
                 for (int offset = 1; offset <= 21; offset++) {
 
                     LocalDate date = LocalDate.now().plusDays(offset);
-
-                    if (date.getDayOfWeek().getValue() > 5) {
-                        continue;
-                    }
 
                     List<Availability> windows =
                             availability.findByProvider_UserIdAndDayOfWeek(
