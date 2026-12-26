@@ -73,10 +73,10 @@ public class SecurityConfig {
 
                         // Customer-only booking creation and provider-application submission.
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("CUSTOMER")
+                        .requestMatchers(HttpMethod.PUT, "/api/bookings/*/cancel").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/providers/application").hasRole("CUSTOMER")
 
                         // All remaining API calls require a valid JWT. /api/me is included here.
-                        .requestMatchers(HttpMethod.GET, "/api/services").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .sessionManagement(sess -> sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

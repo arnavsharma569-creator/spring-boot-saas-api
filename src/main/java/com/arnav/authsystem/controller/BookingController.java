@@ -25,4 +25,9 @@ public class BookingController {
 
     @GetMapping("/mine")
     public List<BookingResponse> mine() { return backend.myBookings(); }
+
+    @PutMapping("/{bookingId}/cancel")
+    public BookingResponse cancel(@PathVariable Long bookingId) {
+        return backend.cancelBooking(bookingId);
+    }
 }
