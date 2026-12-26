@@ -37,6 +37,6 @@ async function loadDashboard() {
     }
     target.innerHTML = `<p class="eyebrow">${escapeHtml(role)} workspace</p><h1>Welcome, ${escapeHtml(user.username)}.</h1>
       <p class="muted">What would you like to do today?</p><div class="dashboard-grid">${cards.map(c =>
-        `<a class="dashboard-card" href="${c[2]}"><span class="card-arrow">↗</span><h2>${c[0]}</h2><p>${c[1]}</p></a>`).join('')}</div>`;
+        `<a class="dashboard-card" href="${c[2]}"><h2>${c[0]}</h2><p>${c[1]}</p></a>`).join('')}</div>`;
   } catch (error) { target.innerHTML = `<p class="form-message error">${escapeHtml(error.message)}</p>`; }
 }

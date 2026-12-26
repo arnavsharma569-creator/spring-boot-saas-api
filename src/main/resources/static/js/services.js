@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!isLoggedIn()) { location.replace('login.html'); return; }
   const dateInput = document.getElementById('browseDate');
   if (dateInput) {
-    const today = new Date();
+    const today = new Date(Date.now() + 24 * 60 * 60 * 1000); // open on tomorrow so there is always something to book
     dateInput.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
     dateInput.addEventListener('change', loadServices);
   }
@@ -26,12 +26,13 @@ async function loadServices() {
       const r = await fetchProtected(`/api/services/${service.id}/slots?from=${encodeURIComponent(date)}&to=${encodeURIComponent(date)}`);
       if (!r.ok) throw new Error(`Could not load slots for ${service.name}.`);
       const slots = await r.json();
-      const choices = slots.length ? slots.map(slot => {
+      const time = value => new Date(value).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+      const choices = slots.sort((x, y) => x.startTime.localeCompare(y.startTime)).map(slot => {
         const available = slot.status === 'AVAILABLE' && new Date(slot.startTime) > new Date();
-        const label = `${new Date(slot.startTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} – ${new Date(slot.endTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
-        return `<button class="btn-small ${available ? 'btn-primary' : ''}" data-book-slot="${slot.id}" ${available ? '' : 'disabled'}>${escapeHtml(label)}${available ? ' · Book' : ` · ${escapeHtml(slot.status === 'AVAILABLE' ? 'Past' : slot.status.toLowerCase())}`}</button>`;
-      }).join('') : '<p class="muted">No generated appointments for this date.</p>';
-      return `<article class="service-card"><div class="service-card-content"><p class="eyebrow">${escapeHtml(service.providerUsername || 'SLOTWISE PROVIDER')}</p><h2>${escapeHtml(service.name)}</h2><p>${escapeHtml(service.description || 'No description available.')}</p></div><div class="service-card-footer"><span>$${escapeHtml(service.price)}</span><span>${escapeHtml(service.durationMinutes)} minutes</span></div><div class="form-grid"><h3>Available appointments</h3><div class="list-actions">${choices}</div></div></article>`;
+        const label = `${time(slot.startTime)} to ${time(slot.endTime)}${available ? ', book' : ', not available'}`;
+        return `<button class="slot" data-book-slot="${slot.id}" aria-label="${label}" title="${label}" ${available ? '' : 'disabled'}>${time(slot.startTime)}</button>`;
+      }).join('');
+      return `<article class="service-card"><h2>${escapeHtml(service.name)}</h2><p>with ${escapeHtml(service.providerUsername || 'a Slotwise provider')}</p><p>${escapeHtml(service.description || '')}</p><div class="service-meta"><strong>$${escapeHtml(service.price)}</strong><span>${escapeHtml(service.durationMinutes)} minutes</span></div>${choices ? `<div class="slot-grid">${choices}</div>` : '<p>No times on this date. Try another day.</p>'}</article>`;
     }));
     grid.innerHTML = cards.join('');
     grid.querySelectorAll('[data-book-slot]').forEach(button => button.addEventListener('click', () => bookSlot(Number(button.dataset.bookSlot), button)));
